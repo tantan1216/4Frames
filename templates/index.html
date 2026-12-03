@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8eee6">
+  <meta name="description" content="A little photo booth in your browser. Take four pictures, pick a vibe, and download a beautiful photo strip.">
+  <title>Four Frames — a little web photo booth</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/favicon.svg') }}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@400;500;600;700&family=La+Belle+Aurore&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="icon-camera" viewBox="0 0 24 24"><path d="M4 7.5h3l1.4-2.1h7.2L17 7.5h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="icon-switch" viewBox="0 0 24 24"><path d="M20 7h-5V4l-4 4 4 4V9h3.2A3.8 3.8 0 0 1 22 12.8V14M4 17h5v3l4-4-4-4v3H5.8A3.8 3.8 0 0 1 2 11.2V10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 3v11m0 0 4.2-4.2M12 14l-4.2-4.2M4 18v2h16v-2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="currentColor"/></symbol>
+    <symbol id="icon-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor"/></symbol>
+    <symbol id="icon-sparkle" viewBox="0 0 24 24"><path d="M12 2.5c.4 4.8 2.7 7.1 7.5 7.5-4.8.4-7.1 2.7-7.5 7.5-.4-4.8-2.7-7.1-7.5-7.5 4.8-.4 7.1-2.7 7.5-7.5ZM19 16c.2 2.1 1.2 3.1 3.3 3.3-2.1.2-3.1 1.2-3.3 3.3-.2-2.1-1.2-3.1-3.3-3.3 2.1-.2 3.1-1.2 3.3-3.3Z" fill="currentColor"/></symbol>
+    <symbol id="icon-heart" viewBox="0 0 24 24"><path d="M20.8 5.8a5.1 5.1 0 0 0-7.2 0L12 7.4l-1.6-1.6a5.1 5.1 0 0 0-7.2 7.2L12 21l8.8-8a5.1 5.1 0 0 0 0-7.2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M5 12h14m0 0-5-5m5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12.5 4.3 4.3L19 7.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="icon-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5-10-6.5Z" fill="currentColor"/></symbol>
+  </svg>
+
+  <div class="page-glow page-glow--one" aria-hidden="true"></div>
+  <div class="page-glow page-glow--two" aria-hidden="true"></div>
+
+  <header class="site-header" id="top">
+    <a class="brand" href="#home" aria-label="Four Frames home">
+      <span class="brand-mark" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </span>
+      <span class="brand-copy">
+        <span class="brand-name">four frames</span>
+        <span class="brand-sub">a little photo booth</span>
+      </span>
+    </a>
+
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="#home" class="nav-link is-active">Home</a>
+      <a href="#studio" class="nav-link">Studio</a>
+      <a href="#customize" class="nav-link">Customize</a>
+      <a href="#results" class="nav-link">Results</a>
+    </nav>
+
+    <div class="header-actions">
+      <span class="camera-pill" id="headerCameraPill"><span class="status-dot"></span><span id="headerCameraText">Camera off</span></span>
+      <a href="#studio" class="button button--small button--ink" id="headerBoothBtn">Open booth <svg><use href="#icon-arrow"/></svg></a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Home ----------------------------------------------------------------->
+    <section class="hero section" id="home">
+      <div class="hero-copy reveal">
+        <p class="eyebrow"><svg><use href="#icon-sparkle"/></svg> your tiny photo studio</p>
+        <h1>Four little<br><em>moments,</em> kept forever.</h1>
+        <p class="hero-lede">Step into the booth, strike a pose, and turn four quick snapshots into a keepsake strip. Filters, film, bows and a little bit of magic included.</p>
+        <div class="hero-actions">
+          <button class="button button--primary button--large" id="startBoothBtn">
+            <svg><use href="#icon-camera"/></svg>
+            Start the photo booth
+          </button>
+          <a href="#customize" class="button button--ghost">Peek at the vibes</a>
+        </div>
+        <div class="hero-notes" aria-label="Features">
+          <span><svg><use href="#icon-check"/></svg> 4 photos per strip</span>
+          <span><svg><use href="#icon-check"/></svg> 12 dreamy filters</span>
+          <span><svg><use href="#icon-check"/></svg> video keepsakes</span>
+        </div>
+      </div>
+
+      <div class="hero-art reveal" aria-hidden="true">
+        <div class="hero-sticker hero-sticker--top">made with love</div>
+        <div class="hero-sticker hero-sticker--side">03 / 04</div>
+        <div class="hero-strip">
+          <div class="hero-strip-head">
+            <span>four frames</span>
+            <span>est. 2026</span>
+          </div>
+          <div class="hero-shot hero-shot--one"><span class="hero-flower"></span><span class="hero-script">smile!</span></div>
+          <div class="hero-shot hero-shot--two"><span class="hero-sun"></span><span class="hero-script">so sweet</span></div>
+          <div class="hero-shot hero-shot--three"><span class="hero-heart"><svg><use href="#icon-heart"/></svg></span><span class="hero-script">xoxo</span></div>
+          <div class="hero-shot hero-shot--four"><span class="hero-star"><svg><use href="#icon-sparkle"/></svg></span><span class="hero-script">the best day</span></div>
+          <div class="hero-strip-foot"><span>a little moment</span><span>11 · 04 · 26</span></div>
+        </div>
+        <span class="doodle doodle--one">✦</span>
+        <span class="doodle doodle--two">♡</span>
+        <span class="doodle doodle--three">✿</span>
+      </div>
+    </section>
+
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>choose a vibe</span><i>✿</i><span>take four photos</span><i>♡</i><span>keep the little things</span><i>✦</i><span>choose a vibe</span><i>✿</i><span>take four photos</span><i>♡</i><span>keep the little things</span><i>✦</i>
+      </div>
+    </div>
+
+    <!-- Studio --------------------------------------------------------------->
+    <section class="section studio-section" id="studio">
+      <div class="section-heading reveal">
+        <div>
+          <p class="eyebrow">01 / the booth</p>
+          <h2>Say cheese, <em>darling.</em></h2>
+        </div>
+        <p class="section-note">Your camera stays in your browser. Pick a filter, start a recording if you like, then let the booth take four photos with a countdown.</p>
+      </div>
+
+      <div class="studio-layout">
+        <div class="camera-column reveal">
+          <div class="camera-card">
+            <div class="camera-card-top">
+              <span class="camera-live"><span class="status-dot"></span><span id="cameraStatusText">Camera not started</span></span>
+              <span class="camera-meta">WEB CAM · <span id="cameraResolution">—</span></span>
+            </div>
+
+            <div class="camera-stage" id="cameraStage" data-filter="normal">
+              <video id="cameraVideo" autoplay playsinline muted aria-label="Live webcam preview"></video>
+              <div class="camera-filter-layer" id="cameraFilterLayer" aria-hidden="true"></div>
+              <div class="camera-vignette" aria-hidden="true"></div>
+              <div class="camera-grain" id="cameraGrain" aria-hidden="true"></div>
+
+              <div class="camera-off" id="cameraOff">
+                <div class="camera-off-icon"><svg><use href="#icon-camera"/></svg></div>
+                <h3 id="cameraOffTitle">Ready when you are</h3>
+                <p id="cameraOffMessage">Allow camera access to start your photo session. Nothing is uploaded until you make a strip.</p>
+                <button class="button button--ink" id="enableCameraBtn"><svg><use href="#icon-camera"/></svg> Turn on camera</button>
+                <button class="text-button" id="retryCameraBtn" hidden>Try again</button>
+              </div>
+
+              <div class="recording-badge" id="recordingBadge" hidden>
+                <span class="recording-dot"></span> REC <span id="recordingBadgeTimer">00:00</span>
+              </div>
+
+              <div class="mirror-badge" id="mirrorBadge" hidden>mirrored</div>
+
+              <div class="countdown-overlay" id="countdownOverlay" hidden aria-live="assertive">
+                <div class="countdown-ring">
+                  <span id="countdownNumber">3</span>
+                </div>
+                <p id="countdownHint">look at the camera</p>
+              </div>
+
+              <div class="flash-overlay" id="flashOverlay" aria-hidden="true"></div>
+
+              <div class="camera-corner camera-corner--tl" aria-hidden="true"></div>
+              <div class="camera-corner camera-corner--tr" aria-hidden="true"></div>
+              <div class="camera-corner camera-corner--bl" aria-hidden="true"></div>
+              <div class="camera-corner camera-corner--br" aria-hidden="true"></div>
+            </div>
+
+            <div class="camera-card-bottom">
+              <div class="capture-progress" aria-label="Capture progress">
+                <div class="capture-progress-head"><span>the roll</span><span id="captureProgressText">0 / 4 photos</span></div>
+                <div class="thumbnail-row" id="thumbnailRow">
+                  <div class="thumbnail-slot" data-slot="1"><span>01</span></div>
+                  <div class="thumbnail-slot" data-slot="2"><span>02</span></div>
+                  <div class="thumbnail-slot" data-slot="3"><span>03</span></div>
+                  <div class="thumbnail-slot" data-slot="4"><span>04</span></div>
+                </div>
+              </div>
+
+              <div class="camera-shortcuts">
+                <div class="shortcut-group">
+                  <span class="field-label">Countdown</span>
+                  <div class="segmented segmented--small" role="group" aria-label="Countdown seconds">
+                    <button type="button" class="segment is-selected" data-countdown="3">3s</button>
+                    <button type="button" class="segment" data-countdown="5">5s</button>
+                  </div>
+                </div>
+                <button type="button" class="icon-button" id="mirrorBtn" aria-pressed="true" title="Mirror preview">
+                  <svg><use href="#icon-switch"/></svg><span>Mirror</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="capture-bar">
+            <button class="shutter-button" id="captureBtn" disabled>
+              <span class="shutter-ring"><span class="shutter-core"></span></span>
+              <span class="shutter-copy"><strong id="captureBtnText">Take 4 photos</strong><small>countdown included</small></span>
+            </button>
+            <button class="button button--soft" id="retakeBtn" hidden>Retake all</button>
+            <p class="capture-hint" id="captureHint">Turn on the camera to begin.</p>
+          </div>
+        </div>
+
+        <aside class="studio-controls reveal">
+          <div class="control-card">
+            <div class="control-card-head">
+              <div><p class="mini-label">step two</p><h3>Pick a filter</h3></div>
+              <span class="filter-name" id="currentFilterName">Normal</span>
+            </div>
+            <div class="filter-grid" id="studioFilters" role="listbox" aria-label="Camera filters"></div>
+            <p class="helper-text">Filters preview live and are baked into your final JPEG.</p>
+          </div>
+
+          <div class="control-card control-card--camera">
+            <div class="control-card-head">
+              <div><p class="mini-label">camera</p><h3>Choose your lens</h3></div>
+              <span class="live-dot" aria-hidden="true"></span>
+            </div>
+            <label class="select-label" for="cameraSelect">Camera device</label>
+            <div class="select-row">
+              <select id="cameraSelect" disabled>
+                <option value="">Camera not connected</option>
+              </select>
+              <button class="icon-button icon-button--square" id="switchCameraBtn" disabled title="Switch camera" aria-label="Switch camera">
+                <svg><use href="#icon-switch"/></svg>
+              </button>
+            </div>
+            <p class="helper-text" id="cameraHelper">Your camera permission is handled by your browser.</p>
+          </div>
+
+          <div class="control-card record-card" id="recordCard">
+            <div class="control-card-head">
+              <div><p class="mini-label">optional</p><h3>Roll the tape</h3></div>
+              <span class="recording-timer" id="recordingTimer">00:00</span>
+            </div>
+            <p class="record-copy">Record the countdowns, the silly faces and the whole booth session. Video records independently — taking photos won't stop it.</p>
+            <div class="record-actions">
+              <button class="button button--record" id="startRecordBtn" disabled>
+                <svg><use href="#icon-record"/></svg><span>Start recording</span>
+              </button>
+              <button class="button button--outline" id="stopRecordBtn" disabled>
+                <svg><use href="#icon-stop"/></svg><span>Stop</span>
+              </button>
+            </div>
+            <div class="recording-live" id="recordingLive" hidden>
+              <span class="recording-dot"></span><span>Recording your booth session</span>
+              <span class="recording-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            </div>
+            <p class="helper-text" id="recordingSupportNote">Recordings are saved locally as WebM or MP4, depending on your browser.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Customize ------------------------------------------------------------>
+    <section class="section customize-section" id="customize">
+      <div class="section-heading reveal">
+        <div>
+          <p class="eyebrow">02 / make it yours</p>
+          <h2>Dress up your <em>strip.</em></h2>
+        </div>
+        <p class="section-note">Start with a vibe, then fine-tune the film, colours and little details. Your preview updates as you go.</p>
+      </div>
+
+      <div class="customize-layout">
+        <div class="preview-column reveal">
+          <div class="strip-stage" id="stripStage">
+            <div class="strip-stage-top">
+              <span><svg><use href="#icon-sparkle"/></svg> strip preview</span>
+              <span id="stripMeta">waiting for 4 photos</span>
+            </div>
+            <div class="strip-preview-wrap">
+              <div class="strip-empty" id="stripPlaceholder">
+                <div class="empty-strip" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span>
+                </div>
+                <h3>Your strip will live here</h3>
+                <p>Take four photos in the booth and we'll start composing your keepsake.</p>
+                <a href="#studio" class="button button--small button--soft">Go to the booth</a>
+              </div>
+              <div class="strip-loading" id="stripLoading" hidden>
+                <div class="processing-heart"><svg><use href="#icon-heart"/></svg></div>
+                <p>developing your film…</p>
+                <span>applying filter · cropping · composing</span>
+              </div>
+              <img id="stripPreview" alt="Your finished photo strip preview" hidden>
+            </div>
+            <div class="strip-stage-bottom">
+              <span id="stripDimensions">— × — px</span>
+              <div class="strip-stage-actions">
+                <a class="text-button" id="downloadCurrentBtn" href="#" download hidden><svg><use href="#icon-download"/></svg> download JPEG</a>
+                <button class="button button--small button--ink" id="finalizeBtn" disabled>Love it — finish <svg><use href="#icon-arrow"/></svg></button>
+              </div>
+            </div>
+            <div class="strip-error" id="stripError" hidden></div>
+          </div>
+
+          <div class="preview-tip">
+            <svg><use href="#icon-heart"/></svg>
+            <span>Every strip is composed on the server with Pillow and rendered as a high-quality JPEG.</span>
+          </div>
+        </div>
+
+        <div class="customize-controls reveal">
+          <div class="custom-panel">
+            <div class="panel-heading">
+              <span class="panel-number">01</span>
+              <div><h3>Choose your vibe</h3><p>One click sets the mood. Tweak anything afterwards.</p></div>
+            </div>
+            <div class="vibe-grid" id="vibeGrid"></div>
+          </div>
+
+          <div class="custom-panel">
+            <div class="panel-heading">
+              <span class="panel-number">02</span>
+              <div><h3>Strip template</h3><p>Eight layouts, all with exactly four frames.</p></div>
+            </div>
+            <div class="template-grid" id="templateGrid"></div>
+          </div>
+
+          <div class="custom-panel">
+            <div class="panel-heading">
+              <span class="panel-number">03</span>
+              <div><h3>Film finish</h3><p>Change the filter or soften its strength.</p></div>
+            </div>
+            <div class="filter-grid filter-grid--compact" id="customizeFilters" role="listbox" aria-label="Final photo filters"></div>
+            <div class="range-control">
+              <div class="range-head"><label for="filterIntensityRange">Filter intensity</label><output id="filterIntensityValue" for="filterIntensityRange">100%</output></div>
+              <input type="range" id="filterIntensityRange" min="0" max="100" value="100" step="5">
+            </div>
+          </div>
+
+          <div class="custom-panel">
+            <div class="panel-heading">
+              <span class="panel-number">04</span>
+              <div><h3>Colour &amp; shape</h3><p>Make the paper yours.</p></div>
+            </div>
+            <div class="colour-grid">
+              <label class="colour-control" for="backgroundInput">
+                <span>Background</span>
+                <span class="colour-value"><input type="color" id="backgroundInput" value="#f7ede2"><code id="backgroundValue">#F7EDE2</code></span>
+              </label>
+              <label class="colour-control" for="borderInput">
+                <span>Frame colour</span>
+                <span class="colour-value"><input type="color" id="borderInput" value="#6a4e42"><code id="borderValue">#6A4E42</code></span>
+              </label>
+            </div>
+
+            <div class="range-control">
+              <div class="range-head"><label for="spacingRange">Photo spacing</label><output id="spacingValue" for="spacingRange">20</output></div>
+              <input type="range" id="spacingRange" min="0" max="60" value="20" step="1">
+            </div>
+            <div class="range-control">
+              <div class="range-head"><label for="photoScaleRange">Photo size</label><output id="photoScaleValue" for="photoScaleRange">100%</output></div>
+              <input type="range" id="photoScaleRange" min="60" max="100" value="100" step="1">
+            </div>
+
+            <div class="orientation-row">
+              <span class="field-label">Layout</span>
+              <div class="segmented" role="group" aria-label="Strip orientation">
+                <button type="button" class="segment is-selected" data-orientation="vertical">Vertical strip</button>
+                <button type="button" class="segment" data-orientation="grid">2 × 2 grid</button>
+              </div>
+            </div>
+
+            <div class="toggle-list">
+              <label class="toggle-row"><span><strong>Decorative details</strong><small>bows, stars, grain and tiny flourishes</small></span><input type="checkbox" id="decorationToggle" checked><span class="toggle-ui"></span></label>
+              <label class="toggle-row"><span><strong>Show date</strong><small>a timestamp for your memories</small></span><input type="checkbox" id="showDateToggle" checked><span class="toggle-ui"></span></label>
+              <label class="toggle-row"><span><strong>Show heading</strong><small>the little title at the top</small></span><input type="checkbox" id="showHeaderToggle" checked><span class="toggle-ui"></span></label>
+            </div>
+          </div>
+
+          <div class="custom-panel">
+            <div class="panel-heading">
+              <span class="panel-number">05</span>
+              <div><h3>Words to keep</h3><p>A caption and a date, if you fancy.</p></div>
+            </div>
+            <label class="text-field" for="captionInput">
+              <span>Caption <em id="captionCount">0 / 72</em></span>
+              <input type="text" id="captionInput" maxlength="72" placeholder="a little moment" value="a little moment">
+            </label>
+            <label class="text-field" for="dateInput">
+              <span>Date text</span>
+              <input type="text" id="dateInput" maxlength="40" placeholder="Nov 04, 2026">
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results -------------------------------------------------------------->
+    <section class="section results-section" id="results">
+      <div class="section-heading reveal">
+        <div>
+          <p class="eyebrow">03 / the keepsake</p>
+          <h2>Yours to <em>keep.</em></h2>
+        </div>
+        <p class="section-note">Download the full strip, the four individual frames, or the little video of your session.</p>
+      </div>
+
+      <div class="results-layout">
+        <div class="result-strip-card reveal">
+          <div class="result-ribbon">fresh from the darkroom</div>
+          <div class="result-image-wrap">
+            <div class="result-placeholder" id="resultPlaceholder">
+              <svg><use href="#icon-sparkle"/></svg>
+              <h3>No keepsake yet</h3>
+              <p>Finish a strip in the customization studio and it will appear right here.</p>
+              <a href="#studio" class="button button--soft button--small">Start the booth</a>
+            </div>
+            <img id="resultImage" alt="Your finished four-photo strip" hidden>
+          </div>
+          <div class="result-actions">
+            <a class="button button--primary" id="downloadStripBtn" href="#" download hidden><svg><use href="#icon-download"/></svg> Download photo strip</a>
+            <button class="button button--ghost" id="resultCustomizeBtn" disabled>Keep customizing</button>
+          </div>
+          <p class="result-meta" id="resultMeta">JPEG · high quality · 4 photos</p>
+        </div>
+
+        <div class="result-side reveal">
+          <div class="result-panel">
+            <div class="panel-heading panel-heading--small">
+              <span class="panel-number">01</span>
+              <div><h3>Individual frames</h3><p>Take one, take all four.</p></div>
+            </div>
+            <div class="individual-grid" id="individualPhotos">
+              <div class="individual-empty">Your four frames will appear here.</div>
+            </div>
+          </div>
+
+          <div class="result-panel video-panel">
+            <div class="panel-heading panel-heading--small">
+              <span class="panel-number">02</span>
+              <div><h3>Booth video</h3><p>The countdowns, captured.</p></div>
+              <span class="video-pill" id="videoStatus">no video</span>
+            </div>
+            <div class="video-empty" id="resultVideoEmpty">
+              <div class="video-empty-icon"><svg><use href="#icon-play"/></svg></div>
+              <p>Start a recording in the studio to keep a video of your session.</p>
+            </div>
+            <div class="result-video-wrap" id="resultVideoWrap" hidden>
+              <video id="resultVideo" controls playsinline></video>
+            </div>
+            <a class="button button--outline button--wide" id="downloadResultVideo" href="#" download hidden><svg><use href="#icon-download"/></svg> Download video</a>
+            <p class="upload-status" id="videoUploadStatus"></p>
+          </div>
+
+          <div class="result-tip">
+            <span class="tip-heart"><svg><use href="#icon-heart"/></svg></span>
+            <p><strong>P.S.</strong> Your photos are processed on your own Flask server. The camera feed never leaves your browser until you ask for a strip.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="retake-banner reveal">
+        <div>
+          <p class="mini-label">wasn't your best angle?</p>
+          <h3>There's always another take.</h3>
+        </div>
+        <button class="button button--ink" id="resultRetakeBtn"><svg><use href="#icon-camera"/></svg> Retake the booth</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-brand">
+      <span class="brand-mark brand-mark--light" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+      <div><strong>four frames</strong><span>a little web photo booth</span></div>
+    </div>
+    <p>Made with Flask, Pillow, a webcam and a soft spot for small memories.</p>
+    <div class="footer-links"><a href="#home">back to top</a><span>·</span><a href="#studio">open the booth</a></div>
+  </footer>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <template id="filterChipTemplate">
+    <button class="filter-chip" type="button" role="option">
+      <span class="filter-swatch"></span>
+      <span class="filter-chip-name"></span>
+      <span class="filter-check"><svg><use href="#icon-check"/></svg></span>
+    </button>
+  </template>
+
+  <script src="{{ url_for('static', filename='js/camera.js') }}" defer></script>
+</body>
+</html>
